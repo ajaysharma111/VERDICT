@@ -215,3 +215,10 @@ These limitations are stated deliberately so judges can distinguish implemented 
 VERDICT is a hackathon prototype demonstrating an auditable, multi-agent decision workflow with deterministic risk enforcement and paper-only execution. It is intended for demonstration and experimentation, not as financial advice or a production trading service.
 
 **Repository:** https://github.com/ajaysharma111/VERDICT
+
+
+## Market Memory 2.0 dashboard
+
+The web dashboard includes a read-only Market Memory panel backed by `GET /api/memory/summary`. It displays journal decision count, process-score averages, recorded outcomes, recurring risk reasons, process checks to review, and recent decisions. When a symbol is selected, the panel requests a symbol-filtered summary.
+
+All insights are descriptive summaries of historical paper-journal records. They do not predict market returns, modify risk limits, size positions, or place orders.
