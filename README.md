@@ -76,7 +76,27 @@ The dashboard combines:
 
 Legacy records are read directly from the old SQLite database using SQLite read-only mode. They are not copied into the active wallet. Journal detail requests include the record source, so duplicate IDs across the two databases open the correct transcript.
 
-### 7. Local dashboard and API
+### 7. Portfolio stress testing (new)
+- Apply transparent hypothetical market shocks to every held paper position.
+- Compare stressed equity and P&L impact across user-defined scenarios.
+- Reports the worst-case scenario and position-level impact.
+- Requires fresh market marks for every held position; missing/stale prices fail closed.
+- Simulation-only: it never creates, modifies, or submits orders.
+
+API: `POST /api/portfolio/stress-test`
+
+Example request:
+```json
+{
+  "scenarios": [
+    {"name": "Broad market correction", "shock_pct": -10},
+    {"name": "Severe drawdown", "shock_pct": -20},
+    {"name": "Positive rally", "shock_pct": 5}
+  ]
+}
+```
+
+### 8. Local dashboard and API
 - Browser dashboard for trials, journal, positions, backtesting, market ticks, and risk controls.
 - Market WebSocket at `/ws/market`.
 - Stream status at `/api/market/stream/status`.
