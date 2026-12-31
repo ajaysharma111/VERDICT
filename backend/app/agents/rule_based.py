@@ -85,7 +85,18 @@ def build_evidence(symbol: str, df: pd.DataFrame, source: str,
             add("News unavailable", news.status, news.detail or "No news evidence; event risk unmeasured", src=nsrc)
     if memory is not None:
         add("Own track record on symbol", f"{memory['closed']} closed: {memory['targets']} target / {memory['stops']} stop",
-            "Learned from the agent's own past paper trades in this symbol", src="MEMORY")
+            "Past simulated fills only; historical outcomes do not predict future prices", src="MEMORY")
+        if memory.get("decision_count", 0):
+            avg_score = memory.get("average_process_score")
+            score_text = "not available" if avg_score is None else f"{avg_score}/100"
+            add("Market Memory: decision history",
+                f"{memory['decision_count']} prior decisions; {memory['no_trade_count']} no-trade; {memory['risk_blocked_count']} risk-blocked",
+                f"Historical average process score: {score_text}. This is descriptive journal context, not a predictive signal.", src="MEMORY")
+            top_reason = memory.get("top_risk_reason")
+            if top_reason:
+                add("Market Memory: recurring risk reason",
+                    f"{top_reason['reason']} ({top_reason['count']} occurrences)",
+                    "Repeated historical risk-engine block; re-check current conditions independently.", src="MEMORY")
     return ev, {"best": best, "row": last, "backtest": bt, "news": ns, "memory": memory, "trading_type": tt}
 
 

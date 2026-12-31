@@ -76,7 +76,19 @@ The dashboard combines:
 
 Legacy records are read directly from the old SQLite database using SQLite read-only mode. They are not copied into the active wallet. Journal detail requests include the record source, so duplicate IDs across the two databases open the correct transcript.
 
-### 7. Local dashboard and API
+### 7. Journal-backed Market Memory
+- Builds a read-only memory summary from each paper account's existing journal.
+- Tracks decision outcomes, strategy frequency, process-score trends, and repeated risk-engine blocks.
+- Identifies process checks that deserve review and shows recent decisions.
+- Adds historical memory evidence to future agent trials for the same symbol.
+- Memory is descriptive only: it does not forecast prices, alter risk limits, or place orders.
+- No new database table or schema migration is required.
+
+API:
+- `GET /api/memory/summary` — account-wide journal memory.
+- `GET /api/memory/summary?symbol=TCS` — symbol-specific memory.
+
+### 8. Local dashboard and API
 - Browser dashboard for trials, journal, positions, backtesting, market ticks, and risk controls.
 - Market WebSocket at `/ws/market`.
 - Stream status at `/api/market/stream/status`.
@@ -203,3 +215,10 @@ These limitations are stated deliberately so judges can distinguish implemented 
 VERDICT is a hackathon prototype demonstrating an auditable, multi-agent decision workflow with deterministic risk enforcement and paper-only execution. It is intended for demonstration and experimentation, not as financial advice or a production trading service.
 
 **Repository:** https://github.com/ajaysharma111/VERDICT
+
+
+## Market Memory 2.0 dashboard
+
+The web dashboard includes a read-only Market Memory panel backed by `GET /api/memory/summary`. It displays journal decision count, process-score averages, recorded outcomes, recurring risk reasons, process checks to review, and recent decisions. When a symbol is selected, the panel requests a symbol-filtered summary.
+
+All insights are descriptive summaries of historical paper-journal records. They do not predict market returns, modify risk limits, size positions, or place orders.

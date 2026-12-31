@@ -947,6 +947,14 @@
       <!-- KPI Summary Cards -->
       <section class="kpis" id="kpis"></section>
 
+
+      <!-- Journal-derived Market Memory -->
+      <section class="card" id="marketMemoryCard" style="border-color:var(--line-light)">
+        <h2><span>Market Memory <span class="note" style="font-weight:500;letter-spacing:0;text-transform:none">· journal-derived</span></span><span class="badge">READ ONLY</span></h2>
+        <div id="marketMemoryContent" class="note">Loading decision memory…</div>
+        <div class="note" style="margin-top:12px;font-size:11px">Describes historical paper decisions only. It does not predict returns, change risk limits, or place orders.</div>
+      </section>
+
       <!-- Live Courtroom Trial View -->
       <section class="card" id="courtCard">
         <h2>
@@ -1539,14 +1547,56 @@
         };
       }
 
+
+      function renderMarketMemory(memory) {
+        const root = $("#marketMemoryContent");
+        if (!root) return;
+        const summary = memory?.summary || {};
+        const outcomes = summary.outcomes || {};
+        const recent = memory?.recent_decisions || [];
+        const reasons = memory?.repeated_risk_reasons || [];
+        const checks = memory?.process_checks_to_review || [];
+        const count = Number(memory?.sample_size || 0);
+        const metric = (label, value, sub = "") => `
+          <div style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px">
+            <div class="note" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em">${label}</div>
+            <div style="font-size:22px;font-weight:750;margin-top:4px">${value}</div>
+            ${sub ? `<div class="note" style="font-size:11px;margin-top:2px">${sub}</div>` : ""}
+          </div>`;
+        const outcomeText = Object.entries(outcomes).map(([name, value]) => `${esc(name.replaceAll("_", " "))}: ${Number(value)}`).join(" · ") || "No decisions recorded";
+        const recentRows = recent.length ? recent.slice(0, 5).map(item => `
+          <div style="display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center">
+            <div><b>${esc(item.symbol)}</b><div class="note" style="font-size:11px">${esc(item.strategy || "Unspecified strategy")}</div></div>
+            <span class="tag ${esc(item.outcome)}">${esc(item.outcome)}</span>
+            <span class="badge">Score ${Number(item.process_score || 0)}/100</span>
+          </div>`).join("") : '<div class="note">Your paper journal has no decisions yet. Run a paper trial to start building Market Memory.</div>';
+        const riskRows = reasons.length ? reasons.slice(0,3).map(x => `<div class="note" style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(x.reason)} <b>×${Number(x.count)}</b></div>`).join("") : '<div class="note">No repeated risk reasons yet.</div>';
+        const weakRows = checks.length ? checks.slice(0,3).map(x => `<div class="note" style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(x.check)} · <b>${Number(x.average_score).toFixed(1)}/20</b> (${Number(x.samples)} samples)</div>`).join("") : '<div class="note">Not enough process-check data to identify review areas.</div>';
+        root.innerHTML = `
+          <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px">
+            ${metric("Journal decisions", count, memory?.symbol_filter ? `Filtered: ${esc(memory.symbol_filter)}` : "All symbols")}
+            ${metric("Average process score", summary.average_process_score == null ? "—" : `${Number(summary.average_process_score).toFixed(1)}/100`, "Process quality, not profitability")}
+            ${metric("Latest process score", summary.latest_process_score == null ? "—" : `${Number(summary.latest_process_score)}/100`, "Most recent journal entry")}
+          </div>
+          <div style="margin-top:14px"><div class="note" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Recorded outcomes</div><div style="font-size:12px;color:var(--text-sub)">${outcomeText}</div></div>
+          <div class="grid2" style="margin-top:14px;gap:14px">
+            <div><div class="note" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Repeated risk reasons</div>${riskRows}</div>
+            <div><div class="note" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Process checks to review</div>${weakRows}</div>
+          </div>
+          <div style="margin-top:14px"><div class="note" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">Recent decisions</div>${recentRows}</div>
+          <div class="note" style="margin-top:10px;font-size:11px">${(memory?.lessons || []).map(esc).join(" ")}</div>`;
+      }
+
       // Refresh portfolio, health, journal, and risk logs
       async function refresh() {
-        const [h, pf, j, lg] = await Promise.all([
+        const [h, pf, j, lg, memory] = await Promise.all([
           api("/api/health"),
           api("/api/portfolio"),
           api(`/api/journal?filter_mode=${encodeURIComponent(currentJournalFilter)}`),
           api("/api/risk/logs"),
+          api($("#sym")?.value ? `/api/memory/summary?symbol=${encodeURIComponent($("#sym").value)}` : "/api/memory/summary"),
         ]);
+        renderMarketMemory(memory);
 
         currentCash = Number(pf.cash);
         currentRealizedPnl = Number(pf.realized_pnl);

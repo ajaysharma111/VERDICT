@@ -6,8 +6,10 @@ from datetime import datetime
 from decimal import Decimal
 
 import pandas as pd
+from sqlalchemy import select
 
 from ..database.models import JournalEntry
+from ..memory.engine import build_market_memory
 from ..risk.engine import AccountState, RiskEngine, TradeProposal
 from ..trading.paper_broker import PaperBroker
 from ..trading.passport import create_passport
@@ -18,10 +20,33 @@ _STEP = {"REJECT": 0, "REDUCE": 1, "APPROVE": 2}
 
 
 def symbol_memory(broker: PaperBroker, symbol: str) -> dict:
-    """The agent's own closed-trade record in this symbol (cross-session memory, read from SQLite)."""
+    """Cross-session symbol memory derived from this paper account's journal and fills."""
     sells = [o for o in broker.orders() if o.symbol == symbol and o.side == "SELL" and o.status == "FILLED"]
-    return {"closed": len(sells), "stops": sum("STOP" in o.reason for o in sells),
-            "targets": sum("TARGET" in o.reason for o in sells)}
+    with broker.Session() as session:
+        rows = session.scalars(
+            select(JournalEntry).where(JournalEntry.symbol == symbol)
+            .order_by(JournalEntry.id.desc()).limit(200)
+        ).all()
+    memory = build_market_memory([
+        {"id": row.id, "at": row.at, "symbol": row.symbol, "outcome": row.outcome,
+         "summary": row.summary, "transcript_json": row.transcript_json,
+         "process_score": row.process_score}
+        for row in rows
+    ], symbol=symbol)
+    summary = memory["summary"]
+    return {
+        "closed": len(sells),
+        "stops": sum("STOP" in o.reason for o in sells),
+        "targets": sum("TARGET" in o.reason for o in sells),
+        "decision_count": memory["sample_size"],
+        "no_trade_count": summary["outcomes"].get("NO_TRADE", 0),
+        "risk_blocked_count": summary["outcomes"].get("BLOCKED_BY_RISK", 0),
+        "average_process_score": summary["average_process_score"],
+        "strategy_counts": summary["strategy_counts"],
+        "top_risk_reason": (memory["repeated_risk_reasons"][0]
+                            if memory["repeated_risk_reasons"] else None),
+        "lessons": memory["lessons"][:2],
+    }
 
 
 def score_process(ev, prop, pro, dfn, verdict, outcome, qty, equity, risk_limit, order, ctx) -> tuple[int, dict]:
