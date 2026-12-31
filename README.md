@@ -76,7 +76,19 @@ The dashboard combines:
 
 Legacy records are read directly from the old SQLite database using SQLite read-only mode. They are not copied into the active wallet. Journal detail requests include the record source, so duplicate IDs across the two databases open the correct transcript.
 
-### 7. Local dashboard and API
+### 7. Journal-backed Market Memory
+- Builds a read-only memory summary from each paper account's existing journal.
+- Tracks decision outcomes, strategy frequency, process-score trends, and repeated risk-engine blocks.
+- Identifies process checks that deserve review and shows recent decisions.
+- Adds historical memory evidence to future agent trials for the same symbol.
+- Memory is descriptive only: it does not forecast prices, alter risk limits, or place orders.
+- No new database table or schema migration is required.
+
+API:
+- `GET /api/memory/summary` — account-wide journal memory.
+- `GET /api/memory/summary?symbol=TCS` — symbol-specific memory.
+
+### 8. Local dashboard and API
 - Browser dashboard for trials, journal, positions, backtesting, market ticks, and risk controls.
 - Market WebSocket at `/ws/market`.
 - Stream status at `/api/market/stream/status`.
