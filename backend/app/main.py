@@ -27,6 +27,7 @@ from .backtesting.engine import run_backtest
 from .config import load_settings
 from .database.models import JournalEntry, RiskLog, User, UserSession, UserSelectedStock, make_session_factory
 from .market.demo_data import WATCHLIST, demo_candles
+from .memory.engine import build_market_memory
 from .market.indicators import indicator_frame
 from .market.freshness import assess
 from .market.news import get_news
@@ -688,6 +689,23 @@ def portfolio(request: Request = None):
             for x in pos
         ],
     }
+
+
+@app.get("/api/memory/summary")
+def market_memory_summary(symbol: str | None = None, request: Request = None):
+    """Read-only, journal-derived decision memory for the active paper account."""
+    b = get_broker_for_request(request)
+    with b.Session() as session:
+        rows = session.scalars(
+            select(JournalEntry).order_by(JournalEntry.id.desc()).limit(500)
+        ).all()
+    entries = [
+        {"id": row.id, "at": row.at, "symbol": row.symbol, "outcome": row.outcome,
+         "summary": row.summary, "transcript_json": row.transcript_json,
+         "process_score": row.process_score}
+        for row in rows
+    ]
+    return build_market_memory(entries, symbol=symbol)
 
 
 @app.post("/api/wallet/reset")
