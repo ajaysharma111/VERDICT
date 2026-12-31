@@ -193,7 +193,7 @@ def test_memory_reads_own_track_record_and_reaches_prosecutor():
     for _ in range(2):
         b.submit("TCS", "BUY", 5, D(100), NOW, stop=D(95)); b.on_prices({"TCS": D(90)}, NOW)
     m = symbol_memory(b, "TCS")
-    assert m == {"closed": 2, "stops": 2, "targets": 0}
+    assert {key: m[key] for key in ("closed", "stops", "targets")} == {"closed": 2, "stops": 2, "targets": 0}\n    assert m["decision_count"] == 0  # closed fills are not journal decisions
     s, df, _, _, p = buy_case()
     ev, ctx = rb.build_evidence(s, df, "DEMO", None, {"closed": 3, "stops": 3, "targets": 0})
     assert any(e.source == "MEMORY" for e in ev)
