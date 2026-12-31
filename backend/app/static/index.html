@@ -1589,12 +1589,14 @@
 
       // Refresh portfolio, health, journal, and risk logs
       async function refresh() {
-        const [h, pf, j, lg] = await Promise.all([
+        const [h, pf, j, lg, memory] = await Promise.all([
           api("/api/health"),
           api("/api/portfolio"),
           api(`/api/journal?filter_mode=${encodeURIComponent(currentJournalFilter)}`),
           api("/api/risk/logs"),
+          api(`/api/memory/summary${$(" #sym")?.value ? `?symbol=${encodeURIComponent($(" #sym").value)}` : ""}`.replaceAll(" ", "")),
         ]);
+        renderMarketMemory(memory);
 
         currentCash = Number(pf.cash);
         currentRealizedPnl = Number(pf.realized_pnl);
