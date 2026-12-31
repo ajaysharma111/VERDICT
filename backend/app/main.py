@@ -34,6 +34,7 @@ from .market.provider import (AngelOneProvider, DemoProvider, LiveMarketProvider
                             ProviderError, create_provider)
 from .market.stream import MarketStreamHub
 from .risk.engine import RiskEngine, RiskLimits, is_market_open
+from .portfolio.stress import run_stress_test
 from .trading.monitor import monitor_tick
 from .trading.passport import verify_passport
 from .trading.paper_broker import PaperBroker
@@ -688,6 +689,32 @@ def portfolio(request: Request = None):
             for x in pos
         ],
     }
+
+
+class StressScenarioRequest(BaseModel):
+    name: str
+    shock_pct: float
+
+
+class StressTestRequest(BaseModel):
+    scenarios: list[StressScenarioRequest]
+
+
+@app.post("/api/portfolio/stress-test")
+def portfolio_stress_test(req: StressTestRequest, request: Request = None):
+    """Run hypothetical portfolio shocks. This endpoint never creates orders."""
+    if not req.scenarios or len(req.scenarios) > 20:
+        raise HTTPException(400, "Provide between 1 and 20 stress scenarios")
+    b = get_broker_for_request(request)
+    try:
+        return run_stress_test(
+            b.account().cash,
+            b.positions(),
+            prices(),
+            [scenario.model_dump() for scenario in req.scenarios],
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @app.post("/api/wallet/reset")
